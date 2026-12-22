@@ -68,7 +68,8 @@ h2{font-weight:400;font-size:17px;color:var(--gold);margin-bottom:8px}
 .row-e.in .m{color:var(--leaf)}
 .empty{text-align:center;color:var(--soft);padding:34px 14px;font-style:italic}
 .empty svg{display:block;margin:0 auto 8px;color:var(--gold)}
-.fab{position:fixed;right:max(18px,calc(50% - 262px));bottom:calc(20px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;border:0;background:var(--gold);color:#15281f;font-size:36px;line-height:1;box-shadow:0 6px 18px #0009,0 0 0 4px #15281f,0 0 0 5px #d8b45e88;z-index:6}
+.fab span{font-size:32px;line-height:1;margin-top:-3px}
+.fab{position:fixed;right:max(18px,calc(50% - 262px));bottom:calc(20px + env(safe-area-inset-bottom));height:58px;padding:0 24px 0 18px;border-radius:99px;display:flex;align-items:center;gap:8px;border:0;background:var(--gold);color:#15281f;font:inherit;font-size:19px;line-height:1;box-shadow:0 6px 18px #0009,0 0 0 4px #15281f,0 0 0 5px #d8b45e88;z-index:6}
 .btn{font:inherit;font-size:16px;border:1px solid var(--gold);background:var(--gold);color:#15281f;border-radius:99px;padding:7px 20px;min-height:44px}
 .btn.ghost{background:transparent;color:var(--gold)}
 .btn.danger{background:transparent;border-color:var(--coral);color:var(--coral)}
@@ -107,12 +108,12 @@ dialog p{font-size:15px;color:var(--soft);margin-top:8px}
 <div class="mbar" id="monthBar"><button id="mPrev" aria-label="আগের মাস">‹</button><div id="mLabel"></div><button id="mNext" aria-label="পরের মাস">›</button></div>
 <main id="view"></main>
 </div>
-<button class="fab" id="fab" aria-label="নতুন লেনদেন">+</button>
+<button class="fab" id="fab" aria-label="নতুন খরচ বা আয় লিখুন"><span aria-hidden="true">+</span>খরচ লিখুন</button>
 
 <dialog id="eDlg"><form id="eForm" novalidate>
  <h3 id="eHead">নতুন লেনদেন</h3>
  <div class="seg" style="margin-top:12px"><label><input type="radio" name="etype" value="out" checked><span>খরচ</span></label><label><input type="radio" name="etype" value="in"><span>আয়</span></label></div>
- <label class="fld">টাকার অঙ্ক<input id="eAmt" inputmode="decimal" autocomplete="off" placeholder="০"></label>
+ <label class="fld">টাকার অঙ্ক<input id="eAmt" autocomplete="off" placeholder="০"></label>
  <label class="fld" id="eCatRow">খাত<select id="eCat"></select></label>
  <label class="fld"><span id="eNoteL">বিবরণ (ঐচ্ছিক)</span><input id="eNote" type="text" maxlength="120" autocomplete="off"></label>
  <label class="fld">তারিখ<input id="eDate" type="date"></label>
@@ -122,14 +123,14 @@ dialog p{font-size:15px;color:var(--soft);margin-top:8px}
 <dialog id="cDlg"><form id="cForm" novalidate>
  <h3 id="cHead">নতুন খাত</h3>
  <label class="fld">খাতের নাম<input id="cName" type="text" maxlength="40" autocomplete="off" placeholder="যেমন: মোবাইল রিচার্জ"></label>
- <label class="fld">মাসিক বাজেট (ঐচ্ছিক)<input id="cBud" inputmode="decimal" autocomplete="off" placeholder="০"></label>
+ <label class="fld">মাসিক বাজেট (ঐচ্ছিক)<input id="cBud" autocomplete="off" placeholder="০"></label>
  <div class="row"><button class="btn" type="submit">সংরক্ষণ</button><button class="btn ghost" type="button" id="cCancel">বাতিল</button><button class="btn danger" type="button" id="cDel" hidden>মুছুন</button></div>
 </form></dialog>
 
 <dialog id="gDlg"><form id="gForm" novalidate>
  <h3>মাসিক সঞ্চয়ের লক্ষ্য</h3>
  <p>প্রতি মাসে কত টাকা জমাতে চান? ফাঁকা বা ০ রাখলে লক্ষ্য বন্ধ থাকবে।</p>
- <label class="fld">টাকার অঙ্ক<input id="gAmt" inputmode="decimal" autocomplete="off" placeholder="০"></label>
+ <label class="fld">টাকার অঙ্ক<input id="gAmt" autocomplete="off" placeholder="০"></label>
  <div class="row"><button class="btn" type="submit">সংরক্ষণ</button><button class="btn ghost" type="button" id="gCancel">বাতিল</button></div>
 </form></dialog>
 <div id="toast" role="status"></div>
@@ -158,7 +159,7 @@ function dayLabel(d){
   return d===t?'আজ, '+base:d===day(y)?'গতকাল, '+base:base;
 }
 function parseAmt(s){
-  s=String(s).replace(/[০-৯]/g,d=>BN.indexOf(d)).replace(/[,\s৳]/g,'');
+  s=String(s).replace(/টাকা|taka|tk|\/-/gi,'').replace(/[০-৯]/g,d=>BN.indexOf(d)).replace(/[,\s৳]/g,'');
   if(!/^(\d+\.?\d*|\.\d+)$/.test(s))return 0;
   return amt0(parseFloat(s));
 }
@@ -236,7 +237,7 @@ function vSum(box,s){
   box.append(h('section',{class:'card hero'+(neg?' neg':'')},
     h('div',{class:'lbl'},neg?'ঘাটতি':'এ মাসের সঞ্চয় (বাকি)'),
     h('div',{class:'big'},money(Math.abs(s.bal))),
-    h('div',{class:'sub'},none?'এখনো কোনো লেনদেন নেই। নিচের + চেপে শুরু করুন।':neg?`আয়ের চেয়ে ${money(-s.bal)} বেশি খরচ হয়েছে`:'আয় থেকে খরচ বাদ দিয়ে যা বাকি')));
+    h('div',{class:'sub'},none?'এখনো কোনো লেনদেন নেই। নিচের সোনালি "+ খরচ লিখুন" বোতাম চেপে শুরু করুন।':neg?`আয়ের চেয়ে ${money(-s.bal)} বেশি খরচ হয়েছে`:'আয় থেকে খরচ বাদ দিয়ে যা বাকি')));
   box.append(h('div',{class:'pair'},
     h('div',{class:'card in'},h('div',{class:'lbl'},'মোট আয়'),h('div',{class:'v'},money(s.inc))),
     h('div',{class:'card out'},h('div',{class:'lbl'},'মোট খরচ'),h('div',{class:'v'},money(s.out)),s.inc>0&&s.out>0?h('div',{class:'sub'},`আয়ের ${num(Math.round(s.out/s.inc*100))}%`):null)));
@@ -282,7 +283,7 @@ function vSum(box,s){
 }
 
 function vTxn(box,s){
-  if(!s.es.length){box.append(emptyBox('এ মাসে কোনো লেনদেন নেই। নিচের + চেপে প্রথমটি লিখুন।'));return}
+  if(!s.es.length){box.append(emptyBox('এ মাসে কোনো লেনদেন নেই। নিচের "+ খরচ লিখুন" বোতাম চেপে প্রথমটি লিখুন।'));return}
   const by={};s.es.forEach(e=>(by[e.date]=by[e.date]||[]).push(e));
   Object.keys(by).sort().reverse().forEach(d=>{
     const list=by[d].sort((a,b)=>b.id.localeCompare(a.id));
